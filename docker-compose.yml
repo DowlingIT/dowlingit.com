@@ -1,0 +1,44 @@
+networks:
+    swarm-web:
+        external: true
+    net:
+        driver: overlay
+        attachable: true
+        driver_opts:
+            encrypted: "true"
+
+volumes:
+    redis-data:
+
+services:
+    dit-site:
+        networks:
+            - swarm-web
+        image: 127.0.0.1:5000/dit-site
+        build:
+            context: .
+            dockerfile: Dockerfile
+        logging:
+            driver: json-file
+        restart: always
+        volumes:
+            - /usr/src/app/node_modules
+            - ./:/usr/src/app
+        deploy:
+            labels:
+                - "traefik.enable=true"
+                - "traefik.docker.network=swarm-web"
+                - "traefik.http.routers.dit-site.entrypoints=https"
+                - "traefik.http.routers.dit-site.rule=Host(`${SITE}`)"
+                - "traefik.http.routers.dit-site.tls=true"
+                - "traefik.http.routers.dit-site.service=dit-site"
+                - "traefik.http.routers.dit-site.tls.certresolver=http"
+                - "traefik.http.routers.dit-site.middlewares=security_headers@file"
+                - "traefik.http.services.dit-site.loadbalancer.server.port=4000"
+            update_config:
+                parallelism: 2
+                delay: 10s
+            restart_policy:
+                condition: on-failure
+        command: npm run dev
+

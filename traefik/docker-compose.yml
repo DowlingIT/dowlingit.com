@@ -1,0 +1,80 @@
+services:
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    environment:
+      NETWORKS: '1'
+      SERVICES: '1'
+      TASKS: '1'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - cloud-socket-proxy
+    logging:
+      driver: json-file
+    deploy:
+      restart_policy:
+        condition: on-failure
+      placement:
+        constraints:
+          - node.role == manager
+
+  traefik:
+    image: traefik:v3.1
+    ports:
+       - "80:80"
+       - "443:443"
+    logging:
+      driver: json-file
+    deploy:
+      resources:
+        reservations:
+          memory: 64M
+      labels:
+        traefik.enable: 'true'
+        traefik.docker.network: swarm-web
+        traefik.http.routers.traefik.entrypoints: https
+        traefik.http.middlewares.limit.buffering.maxRequestBodyBytes: 50000000
+        traefik.http.routers.traefik.rule: Host(`[your.traefik.domain]`)
+        traefik.http.routers.traefik.tls: 'true'
+        traefik.http.routers.traefik.middlewares: admin-auth,security_headers@file,traefik-csp
+        traefik.http.middlewares.admin-auth.basicauth.users: admin:[some hashed password]
+        traefik.http.middlewares.traefik-csp.headers.contentsecuritypolicy: default-src 'self'; object-src 'none'; script-src 'self'; style-src 'self'; frame-ancestors 'self'; form-action http://*.[your domain];
+        traefik.http.routers.traefik.service: api@internal
+        traefik.http.routers.traefik.tls.certresolver: http
+        traefik.http.services.traefik.loadbalancer.server.port: 8080
+      placement:
+        constraints:
+          - node.role == manager
+    volumes:
+      - ./traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./config/:/etc/traefik/config/:ro
+      - /opt/scicloud/traefik/acme.json:/acme.json
+    networks:
+      - cloud-edge
+      - cloud-socket-proxy
+      - swarm-web
+
+  robots:
+    image: nginx:alpine
+    volumes:
+      - ./robots.txt:/usr/share/nginx/html/robots.txt:ro
+    deploy:
+      labels:
+        traefik.enable: 'true'
+        traefik.docker.network: swarm-web
+        traefik.http.routers.robots.entrypoints: https
+        traefik.http.routers.robots.rule: HostRegexp("{host:.*}") && Path("/robots.txt")
+        traefik.http.routers.robots.tls: 'true'
+        traefik.http.routers.robots.service: robots
+        traefik.http.routers.robots.middlewares: security_headers@file
+        traefik.http.services.robots.loadbalancer.server.port: 80
+    networks:
+      - swarm-web
+
+networks:
+  cloud-socket-proxy:
+    external: true
+  cloud-edge:
+    external: true
+  swarm-web:
+    external: true
