@@ -5,12 +5,15 @@ ENV TIME_ZONE=UTC
 # Create Directory for the Container
 WORKDIR /usr/src/app
 
-# Only copy the package.json file to work directory
-COPY package.json .
+RUN npm install -g pnpm
+RUN pnpm config set store-dir /usr/src/app/.pnpm-store
+
+COPY src/package.json src/pnpm-lock.yaml ./
+RUN pnpm install
 
 # Copy all other source code to work directory
-ADD . /usr/src/app
+# ADD . /usr/src # mount overrides this
 
 # Start
-CMD [ "npm", "start" ]
-EXPOSE 4000
+CMD ["pnpm", "dev"]
+EXPOSE 3000

@@ -6,6 +6,9 @@
 # 	up: bring all services up
 # 	down: bring all services down
 
+#Import Yaml parser
+. yamlparse.sh
+
 shopt -s nocasematch
 
 # exit when any command fails
@@ -55,7 +58,7 @@ doDockerStuff() {
     
     if [ "$lclACTION" == "up" ]; then
       # Use YamlParser to get volumes
-      build_volumes "$SITE" "dev" "$SITE"  #Volumes can use any combination of these in their dirs, so all need to be replaced
+      build_volumes "$SITE"
 
       # Setup docker registry
       if [ -z "$(docker service ls -q -f name=registry)" ]; then
@@ -96,4 +99,6 @@ set -a
 source .env
 set +a
 
-doDockerStuff "$ACTION" "$SITE" "." "$SITE" 
+SANITIZED_SITE=$(echo "$SITE" | tr '.' '-')
+
+doDockerStuff "$ACTION" "$SITE" "." "$SANITIZED_SITE"
