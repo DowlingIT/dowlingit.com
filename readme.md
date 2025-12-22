@@ -76,7 +76,8 @@ To start and stop the development stack:
 sudo ./stack-cmd.sh up
 
 # when running acces the containers the usual way:
-sudo docker exect -it [container] [some cmd]
+sudo docker exec -it [container] [some cmd]
+example: sudo docker exec -it abc12345 ash
 
 sudo ./stack-cmd.sh down
 ```

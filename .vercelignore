@@ -1,0 +1,13 @@
+Dockerfile
+docker-compose.yml
+stack-cmd.sh
+traefik/
+*.sh
+*.md
+LICENSE
+.yarn/
+.pnpm-store/
+.next/
+node_modules/
+.env
+.env.*
